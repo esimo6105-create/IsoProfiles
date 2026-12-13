@@ -1,0 +1,2 @@
+-keep class net.zetetic.** { *; }
+-keepclassmembers class * { @kotlinx.serialization.Serializable *; }

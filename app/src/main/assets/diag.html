@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostics</title>
+<style>
+  body { font: 14px/1.5 sans-serif; margin: 12px; word-break: break-all; }
+  th { text-align: start; padding-inline-end: 8px; vertical-align: top; }
+  td { vertical-align: top; }
+</style>
+</head>
+<body>
+<h3>Diagnostics (local, no network)</h3>
+<table id="t"></table>
+<p>Reload: the canvas hash must stay the same within a session and change in a new session.</p>
+<script>
+(function () {
+  var rows = [];
+  function add(k, v) { rows.push('<tr><th>' + k + '</th><td>' + String(v).replace(/</g, '&lt;') + '</td></tr>'); }
+  function render() { document.getElementById('t').innerHTML = rows.join(''); }
+  add('userAgent', navigator.userAgent);
+  add('languages', JSON.stringify(navigator.languages));
+  add('hardwareConcurrency', navigator.hardwareConcurrency);
+  add('screen', screen.width + 'x' + screen.height + ' @' + devicePixelRatio);
+  try { add('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone + ' (offset ' + new Date().getTimezoneOffset() + ')'); } catch (e) {}
+  add('RTCPeerConnection', typeof window.RTCPeerConnection);
+  var uad = navigator.userAgentData;
+  if (uad) {
+    add('uaData.brands', JSON.stringify(uad.brands));
+    add('uaData.mobile', uad.mobile);
+    uad.getHighEntropyValues(['model', 'platformVersion']).then(function (v) {
+      add('uaData.high', JSON.stringify(v)); render();
+    });
+  }
+  try {
+    var c = document.createElement('canvas'); c.width = 200; c.height = 40;
+    var x = c.getContext('2d'); x.font = '16px sans-serif'; x.fillText('IsoProfiles canvas test', 4, 24);
+    var s = c.toDataURL(), h = 0;
+    for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; }
+    add('canvasHash', h);
+  } catch (e) { add('canvas', 'error'); }
+  render();
+})();
+</script>
+</body>
+</html>
