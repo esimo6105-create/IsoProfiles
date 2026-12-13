@@ -22,24 +22,19 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - name: Install Android SDK command-line tools
+      # The runner already has ANDROID_HOME / ANDROID_SDK_ROOT set to the
+      # pre-installed SDK. Do NOT export a second location, or Gradle fails
+      # with "different paths to the SDK".
+      - name: Install required Android SDK components
         run: |
-          mkdir -p $HOME/android-sdk/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O $HOME/android-sdk/cmdline-tools.zip
-          unzip -q $HOME/android-sdk/cmdline-tools.zip -d $HOME/android-sdk/cmdline-tools
-          mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest
-          echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
-
-      - name: Install Android SDK platform and build-tools
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=$ANDROID_HOME "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Accept SDK licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=$ANDROID_HOME --licenses
+          if command -v sdkmanager >/dev/null 2>&1; then
+            SM=sdkmanager
+          else
+            SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          yes | "$SM" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Build debug APK
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
